@@ -5,8 +5,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 class Navbar extends StatefulWidget {
-  const Navbar({super.key, required this.index});
+  const Navbar({super.key, required this.index, this.onAddTransaction});
   final int index;
+  final VoidCallback? onAddTransaction;
 
   @override
   State<Navbar> createState() => _NavbarState();
@@ -68,7 +69,12 @@ class _NavbarState extends State<Navbar> {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => context.push('/add-transaction'),
+                  onTap: () async {
+                    final result = await context.push('/add-transaction');
+                    if (result == true && widget.onAddTransaction != null) {
+                      widget.onAddTransaction!();
+                    }
+                  },
                   child: Container(
                     width: 46,
                     height: 46,

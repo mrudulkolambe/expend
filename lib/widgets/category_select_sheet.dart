@@ -50,7 +50,14 @@ class _CategorySelectSheetState extends State<CategorySelectSheet> {
   @override
   void initState() {
     super.initState();
-    _sheetSelectedType = widget.selectedType;
+    final t = widget.selectedType.toLowerCase();
+    if (t == 'income') {
+      _sheetSelectedType = 'Income';
+    } else if (t == 'transfer') {
+      _sheetSelectedType = 'Transfer';
+    } else {
+      _sheetSelectedType = 'Expense';
+    }
   }
 
   Widget _categoryIcon(Category cat, bool isSelected) {

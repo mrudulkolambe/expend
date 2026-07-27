@@ -9,6 +9,7 @@ import 'package:expend/screens/categories.screen.dart';
 import 'package:expend/screens/wallet_detail.screen.dart';
 import 'package:expend/screens/add_transaction.screen.dart';
 import 'package:expend/model/wallet.model.dart';
+import 'package:expend/model/transaction.model.dart';
 import 'package:go_router/go_router.dart';
 
 final GoRouter router = GoRouter(
@@ -74,12 +75,13 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/add-transaction',
       builder: (context, state) {
-        final extra = state.extra as Map<String, dynamic>? ?? {};
+        final extra = state.extra as Map?;
         return AddTransactionPage(
-          initialAmount: extra['initialAmount'] as double?,
-          initialTitle: extra['initialTitle'] as String?,
-          initialNote: extra['initialNote'] as String?,
-          upiUri: extra['upiUri'] as String?,
+          initialAmount: extra?['initialAmount'] as double?,
+          initialTitle: extra?['initialTitle'] as String?,
+          initialNote: extra?['initialNote'] as String?,
+          upiUri: extra?['upiUri'] as String?,
+          transactionToEdit: extra?['transactionToEdit'] as Transaction?,
         );
       },
     ),

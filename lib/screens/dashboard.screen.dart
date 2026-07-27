@@ -496,13 +496,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Column(
                 spacing: 12,
                 children: _transactions
-                    .map((tx) => TransactionTile(transaction: tx))
+                    .map((tx) => TransactionTile(
+                          transaction: tx,
+                          onRefresh: _loadWallets,
+                        ))
                     .toList(),
               ),
           ],
         ),
       ),
-      navbar: const Navbar(index: 0),
+      navbar: Navbar(
+        index: 0,
+        onAddTransaction: _loadWallets,
+      ),
     );
   }
 

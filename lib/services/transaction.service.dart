@@ -126,4 +126,91 @@ class TransactionService {
     await _repository.saveTransaction(transaction);
     return true;
   }
+
+  Future<bool> updateTransaction(Transaction oldTx, Transaction newTx) async {
+    final oldWallet = await WalletService.instance.getWalletById(oldTx.walletId);
+    if (oldWallet != null) {
+      double revertedBalance = oldWallet.openingBalance;
+      double? revertedOutstanding = oldWallet.outstandingBalance;
+
+      if (oldTx.type == TransactionType.expense) {
+        revertedBalance += oldTx.amount;
+        if (oldWallet.type == WalletType.creditCard) {
+          revertedOutstanding = (revertedOutstanding ?? 0.0) - oldTx.amount;
+        }
+      } else if (oldTx.type == TransactionType.income) {
+        revertedBalance -= oldTx.amount;
+        if (oldWallet.type == WalletType.creditCard) {
+          revertedOutstanding = (revertedOutstanding ?? 0.0) + oldTx.amount;
+        }
+      }
+
+      await WalletService.instance.updateWallet(oldWallet.copyWith(
+        openingBalance: revertedBalance,
+        outstandingBalance: revertedOutstanding,
+      ));
+    }
+
+    if (oldTx.type == TransactionType.transfer && oldTx.toWalletId != null) {
+      final oldToWallet = await WalletService.instance.getWalletById(oldTx.toWalletId!);
+      if (oldToWallet != null) {
+        double revertedToBalance = oldToWallet.openingBalance - oldTx.amount;
+        double? revertedToOutstanding = oldToWallet.outstandingBalance;
+        if (oldToWallet.type == WalletType.creditCard) {
+          revertedToOutstanding = (revertedToOutstanding ?? 0.0) + oldTx.amount;
+        }
+        await WalletService.instance.updateWallet(oldToWallet.copyWith(
+          openingBalance: revertedToBalance,
+          outstandingBalance: revertedToOutstanding,
+        ));
+      }
+    }
+
+    final newWallet = await WalletService.instance.getWalletById(newTx.walletId);
+    if (newWallet == null) return false;
+
+    double newBalance = newWallet.openingBalance;
+    double? newOutstanding = newWallet.outstandingBalance;
+
+    if (newTx.type == TransactionType.expense) {
+      newBalance -= newTx.amount;
+      if (newWallet.type == WalletType.creditCard) {
+        newOutstanding = (newOutstanding ?? 0.0) + newTx.amount;
+      }
+    } else if (newTx.type == TransactionType.income) {
+      newBalance += newTx.amount;
+      if (newWallet.type == WalletType.creditCard) {
+        newOutstanding = (newOutstanding ?? 0.0) - newTx.amount;
+      }
+    }
+
+    await WalletService.instance.updateWallet(newWallet.copyWith(
+      openingBalance: newBalance,
+      outstandingBalance: newOutstanding,
+    ));
+
+    if (newTx.type == TransactionType.transfer && newTx.toWalletId != null) {
+      final newToWallet = await WalletService.instance.getWalletById(newTx.toWalletId!);
+      if (newToWallet != null) {
+        double newToBalance = newToWallet.openingBalance + newTx.amount;
+        double? newToOutstanding = newToWallet.outstandingBalance;
+        if (newToWallet.type == WalletType.creditCard) {
+          newToOutstanding = (newToOutstanding ?? 0.0) - newTx.amount;
+        }
+        await WalletService.instance.updateWallet(newToWallet.copyWith(
+          openingBalance: newToBalance,
+          outstandingBalance: newToOutstanding,
+        ));
+      }
+    }
+
+    final transactions = await _repository.loadTransactions();
+    final index = transactions.indexWhere((t) => t.id == oldTx.id);
+    if (index != -1) {
+      transactions[index] = newTx;
+      await _repository.saveTransactions(transactions);
+      return true;
+    }
+    return false;
+  }
 }

@@ -75,6 +75,7 @@ class AddTransactionPage extends StatefulWidget {
   final String? initialTitle;
   final String? initialNote;
   final String? upiUri;
+  final Transaction? transactionToEdit;
 
   const AddTransactionPage({
     super.key,
@@ -82,6 +83,7 @@ class AddTransactionPage extends StatefulWidget {
     this.initialTitle,
     this.initialNote,
     this.upiUri,
+    this.transactionToEdit,
   });
 
   @override
@@ -109,7 +111,6 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   int selectedDestWalletIdx = 1;
 
   Category? selectedCategory;
-  String? selectedGoal;
 
   String? _amountError;
   String? _nameError;
@@ -119,12 +120,6 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   List<Category> _categories = [];
   bool _isLoadingWallets = true;
   bool _isLoadingCategories = true;
-
-  final List<String> goals = [
-    "MacBook Pro",
-    "Travel Fund (Tokyo)",
-    "Emergency Fund",
-  ];
 
   Widget _buildInlineError(String? errorText) {
     if (errorText == null) return const SizedBox.shrink();
@@ -144,15 +139,49 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   @override
   void initState() {
     super.initState();
-    selectedAmount = widget.initialAmount ?? 0.0;
-    _titleController = TextEditingController(text: widget.initialTitle ?? '');
-    _noteController = TextEditingController(text: widget.initialNote ?? '');
+    _titleController = TextEditingController();
+    _noteController = TextEditingController();
+    _resetState();
+    _fetchInstalledUpiApps();
+  }
+
+  @override
+  void didUpdateWidget(covariant AddTransactionPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.transactionToEdit != oldWidget.transactionToEdit) {
+      _resetState();
+    }
+  }
+
+  void _resetState() {
+    if (widget.transactionToEdit != null) {
+      final tx = widget.transactionToEdit!;
+      selectedAmount = tx.amount;
+      _titleController.text = tx.description ?? '';
+      selectedDateTime = tx.dateTime;
+      selectedType = tx.type == TransactionType.income
+          ? 'Income'
+          : (tx.type == TransactionType.expense ? 'Expense' : 'Transfer');
+      final desc = tx.description ?? '';
+      if (desc.contains(' - ')) {
+        final parts = desc.split(' - ');
+        _noteController.text = parts.sublist(1).join(' - ');
+        _titleController.text = parts[0];
+      } else {
+        _noteController.text = '';
+      }
+    } else {
+      selectedAmount = widget.initialAmount ?? 0.0;
+      _titleController.text = widget.initialTitle ?? '';
+      _noteController.text = widget.initialNote ?? '';
+      selectedType = 'Expense';
+      selectedDateTime = DateTime.now();
+    }
     title = _titleController.text;
     note = _noteController.text;
 
     _loadWallets();
     _loadCategories();
-    _fetchInstalledUpiApps();
   }
 
   Future<void> _loadWallets() async {
@@ -161,10 +190,24 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       setState(() {
         _wallets = list;
         _isLoadingWallets = false;
-        if (list.length > 1) {
-          selectedDestWalletIdx = 1;
+        if (widget.transactionToEdit != null) {
+          final tx = widget.transactionToEdit!;
+          final sourceIdx = list.indexWhere((w) => w.id == tx.walletId);
+          if (sourceIdx != -1) {
+            selectedWalletIdx = sourceIdx;
+          }
+          if (tx.type == TransactionType.transfer && tx.toWalletId != null) {
+            final destIdx = list.indexWhere((w) => w.id == tx.toWalletId);
+            if (destIdx != -1) {
+              selectedDestWalletIdx = destIdx;
+            }
+          }
         } else {
-          selectedDestWalletIdx = 0;
+          if (list.length > 1) {
+            selectedDestWalletIdx = 1;
+          } else {
+            selectedDestWalletIdx = 0;
+          }
         }
       });
     }
@@ -176,12 +219,24 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       setState(() {
         _categories = list;
         _isLoadingCategories = false;
-        try {
-          selectedCategory = list.firstWhere(
-            (c) => c.id == 'default_food',
-            orElse: () => list.first,
+        if (widget.transactionToEdit != null &&
+            widget.transactionToEdit!.categoryId != null) {
+          final catIdx = list.indexWhere(
+            (c) => c.id == widget.transactionToEdit!.categoryId,
           );
-        } catch (_) {}
+          if (catIdx != -1) {
+            selectedCategory = list[catIdx];
+          } else {
+            selectedCategory = list.first;
+          }
+        } else {
+          try {
+            selectedCategory = list.firstWhere(
+              (c) => c.id == 'default_food',
+              orElse: () => list.first,
+            );
+          } catch (_) {}
+        }
       });
     }
   }
@@ -451,117 +506,15 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       onCategorySelected: (cat, type) {
         setState(() {
           selectedCategory = cat;
-          selectedType = type;
+          final t = type.toLowerCase();
+          if (t == 'income') {
+            selectedType = 'Income';
+          } else if (t == 'transfer') {
+            selectedType = 'Transfer';
+          } else {
+            selectedType = 'Expense';
+          }
         });
-      },
-    );
-  }
-
-  void _selectGoal() {
-    showCupertinoModalPopup(
-      context: context,
-      builder: (context) {
-        return Container(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(context).padding.bottom + 20,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColor.CARD_BACKGROUND_COLOR,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Select Associated Goal',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    selectedGoal = null;
-                  });
-                  Navigator.of(context).pop();
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: selectedGoal == null
-                        ? Colors.white.withValues(alpha: 0.1)
-                        : AppColor.CARD_BACKGROUND_COLOR,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'None (No Goal)',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              ...goals.map((g) {
-                final isSelected = g == selectedGoal;
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      selectedGoal = g;
-                    });
-                    Navigator.of(context).pop();
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Colors.white.withValues(alpha: 0.1)
-                          : AppColor.CARD_BACKGROUND_COLOR,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      g,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
-        );
       },
     );
   }
@@ -608,18 +561,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       isValid = false;
     }
 
-    final activeWallet = _wallets[selectedWalletIdx];
-    final double walletBal = activeWallet.openingBalance;
-
-    if ((selectedType == "Expense" || selectedType == "Transfer") &&
-        walletBal <= 0) {
-      setState(() {
-        _walletError = 'Cannot proceed if source wallet balance is 0';
-      });
-      isValid = false;
-    }
-
     if (!isValid) return;
+
+    final activeWallet = _wallets[selectedWalletIdx];
 
     if (widget.upiUri != null) {
       try {
@@ -650,35 +594,78 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
     bool success = false;
 
-    if (selectedType == "Transfer") {
-      final destWallet = _wallets[selectedDestWalletIdx];
-      success = await TransactionService.instance.addTransfer(
-        fromWalletId: activeWallet.id,
-        toWalletId: destWallet.id,
-        title: title.trim().isEmpty
-            ? 'Transfer to ${destWallet.name}'
-            : title.trim(),
+    if (widget.transactionToEdit != null) {
+      final oldTx = widget.transactionToEdit!;
+      final destWallet = selectedType == "Transfer"
+          ? _wallets[selectedDestWalletIdx]
+          : null;
+
+      final TransactionType tType;
+      if (selectedType == "Income") {
+        tType = TransactionType.income;
+      } else if (selectedType == "Expense") {
+        tType = TransactionType.expense;
+      } else if (selectedType == "Transfer") {
+        tType = TransactionType.transfer;
+      } else {
+        tType = TransactionType.expense;
+      }
+
+      final newTx = Transaction(
+        id: oldTx.id,
         amount: selectedAmount,
-        note: note.trim().isEmpty ? null : note.trim(),
-        tags: tags,
-        transactionDate: selectedDateTime,
+        type: tType,
+        status: oldTx.status,
+        description: title.trim().isEmpty
+            ? (selectedType == "Transfer"
+                  ? 'Transfer to ${destWallet?.name}'
+                  : 'Transaction')
+            : title.trim() +
+                  (note.trim().isNotEmpty ? ' - ${note.trim()}' : ''),
+        dateTime: selectedDateTime,
+        walletId: activeWallet.id,
+        toWalletId: destWallet?.id,
+        categoryId: selectedCategory?.id,
+        adjustment: oldTx.adjustment,
+        upiDetailsId: oldTx.upiDetailsId,
+        linkedTransactionId: oldTx.linkedTransactionId,
+      );
+
+      success = await TransactionService.instance.updateTransaction(
+        oldTx,
+        newTx,
       );
     } else {
-      success = await TransactionService.instance.addTransaction(
-        walletId: activeWallet.id,
-        title: title.trim(),
-        amount: selectedAmount,
-        type: selectedType,
-        categoryId: selectedCategory?.id ?? 'default_food',
-        categoryName: selectedCategory?.title ?? 'Food & Dining',
-        note: note.trim().isEmpty ? null : note.trim(),
-        tags: tags,
-        goal: selectedGoal,
-        transactionDate: selectedDateTime,
-      );
+      if (selectedType == "Transfer") {
+        final destWallet = _wallets[selectedDestWalletIdx];
+        success = await TransactionService.instance.addTransfer(
+          fromWalletId: activeWallet.id,
+          toWalletId: destWallet.id,
+          title: title.trim().isEmpty
+              ? 'Transfer to ${destWallet.name}'
+              : title.trim(),
+          amount: selectedAmount,
+          note: note.trim().isEmpty ? null : note.trim(),
+          tags: tags,
+          transactionDate: selectedDateTime,
+        );
+      } else {
+        success = await TransactionService.instance.addTransaction(
+          walletId: activeWallet.id,
+          title: title.trim(),
+          amount: selectedAmount,
+          type: selectedType,
+          categoryId: selectedCategory?.id ?? 'default_food',
+          categoryName: selectedCategory?.title ?? 'Food & Dining',
+          note: note.trim().isEmpty ? null : note.trim(),
+          tags: tags,
+          goal: null,
+          transactionDate: selectedDateTime,
+        );
+      }
     }
 
-    if (success) {
+    if (success && mounted) {
       context.pop(true);
     } else {
       setState(() {
@@ -910,7 +897,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       tags: tags,
       status: TransactionStatus.pending,
       transactionDate: selectedDateTime,
-      goal: selectedGoal,
+      goal: null,
     );
 
     if (mounted) {
@@ -1325,11 +1312,6 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                   child: Column(
                     spacing: 16,
                     children: [
-                      AppSelectField(
-                        label: 'Associated Goal',
-                        value: selectedGoal ?? 'None (No Goal)',
-                        onTap: _selectGoal,
-                      ),
                       AppTextField(
                         controller: _noteController,
                         label: 'Notes / Remarks',
@@ -1346,7 +1328,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                 ),
                 const SizedBox(height: 28),
 
-                AppButton(onPressed: _submit, text: 'Save Transaction'),
+                AppButton(
+                  onPressed: _submit,
+                  text: widget.transactionToEdit != null
+                      ? 'Save Changes'
+                      : 'Save Transaction',
+                ),
                 const SizedBox(height: 20),
               ],
             ),
@@ -1395,11 +1382,13 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                           ),
                         ),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Center(
                           child: Text(
-                            'Add Transaction',
-                            style: TextStyle(
+                            widget.transactionToEdit != null
+                                ? 'Edit Transaction'
+                                : 'Add Transaction',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 17,
                               fontWeight: FontWeight.w600,

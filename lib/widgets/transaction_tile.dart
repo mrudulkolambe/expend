@@ -6,14 +6,22 @@ import 'package:expend/utils/decimal_text.dart';
 import 'package:expend/utils/currency_formatter.dart';
 import 'package:expend/model/wallet.model.dart';
 import 'package:expend/services/wallet.service.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
   final VoidCallback? onTap;
+  final VoidCallback? onRefresh;
 
-  const TransactionTile({super.key, required this.transaction, this.onTap});
+  const TransactionTile({
+    super.key,
+    required this.transaction,
+    this.onTap,
+    this.onRefresh,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +60,12 @@ class TransactionTile extends StatelessWidget {
         '$prefix${formatCurrency(transaction.amount, showDecimals: true)}';
 
     return GestureDetector(
-      onTap: onTap ?? () => _showTransactionDetailsBottomSheet(context),
+      onTap:
+          onTap ??
+          () => {
+            HapticFeedback.lightImpact(),
+            _showTransactionDetailsBottomSheet(context),
+          },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSize.SCREEN_PADDING),
         child: Container(
@@ -193,24 +206,19 @@ class TransactionTile extends StatelessWidget {
   }
 
   void _showTransactionDetailsBottomSheet(BuildContext context) {
-    IconData iconData;
     Color themeColor;
 
     switch (transaction.type) {
       case TransactionType.transfer:
-        iconData = Icons.swap_horiz_rounded;
         themeColor = Colors.blue;
         break;
       case TransactionType.income:
-        iconData = Icons.trending_up_rounded;
         themeColor = AppColor.MINT_GREEN;
         break;
       case TransactionType.expense:
-        iconData = Icons.trending_down_rounded;
         themeColor = AppColor.ROSE_RED;
         break;
       case TransactionType.refund:
-        iconData = Icons.keyboard_return_rounded;
         themeColor = Colors.orange;
         break;
     }
@@ -256,8 +264,9 @@ class TransactionTile extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  const SizedBox(width: 28),
                   const Text(
                     'Transaction Details',
                     style: TextStyle(
@@ -265,6 +274,35 @@ class TransactionTile extends StatelessWidget {
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.5,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                      context
+                          .push(
+                            '/add-transaction',
+                            extra: <String, dynamic>{
+                              'transactionToEdit': transaction,
+                            },
+                          )
+                          .then((result) {
+                            if (result == true && onRefresh != null) {
+                              onRefresh!();
+                            }
+                          });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.edit_rounded,
+                        color: Colors.white.withValues(alpha: 0.8),
+                        size: 16,
+                      ),
                     ),
                   ),
                 ],
