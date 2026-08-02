@@ -68,10 +68,15 @@ class Wallet {
   }
 
   factory Wallet.fromMap(Map<String, dynamic> map) {
+    WalletType type = WalletType.cash;
+    try {
+      type = WalletType.values.byName(map['type'] as String);
+    } catch (_) {}
+
     return Wallet(
       id: map['id'] as String,
       name: map['name'] as String,
-      type: WalletType.values.byName(map['type'] as String),
+      type: type,
       openingBalance: (map['openingBalance'] as num).toDouble(),
       icon: map['icon'] as String,
       userId: map['userId'] as String?,

@@ -459,6 +459,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         final heroTag = 'wallet-card-${wallet.id}';
                         return GestureDetector(
                           onTap: () async {
+                            HapticFeedback.lightImpact();
                             final bool? reloaded = await context.push<bool>(
                               '/wallets/detail',
                               extra: {'wallet': wallet, 'heroTag': heroTag},
@@ -496,19 +497,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Column(
                 spacing: 12,
                 children: _transactions
-                    .map((tx) => TransactionTile(
-                          transaction: tx,
-                          onRefresh: _loadWallets,
-                        ))
+                    .take(5)
+                    .map(
+                      (tx) => TransactionTile(
+                        transaction: tx,
+                        onRefresh: _loadWallets,
+                      ),
+                    )
                     .toList(),
               ),
           ],
         ),
       ),
-      navbar: Navbar(
-        index: 0,
-        onAddTransaction: _loadWallets,
-      ),
+      navbar: Navbar(index: 0, onAddTransaction: _loadWallets),
     );
   }
 

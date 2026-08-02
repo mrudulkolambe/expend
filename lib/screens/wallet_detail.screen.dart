@@ -12,6 +12,7 @@ import 'package:expend/widgets/animated_amount.dart';
 import 'package:expend/widgets/confirm_dialog.dart';
 import 'package:expend/widgets/button.dart';
 import 'package:expend/widgets/textfield.dart';
+import 'package:expend/widgets/add_wallet_sheet.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -39,6 +40,7 @@ class _WalletDetailPageState extends State<WalletDetailPage>
   late Wallet _wallet;
   String _filter = 'All';
   String _searchQuery = '';
+  bool _isEdited = false;
 
   @override
   void initState() {
@@ -430,6 +432,26 @@ class _WalletDetailPageState extends State<WalletDetailPage>
     );
   }
 
+  void _showEditWalletBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return AddWalletSheet(
+          wallet: _wallet,
+          onAdded: () {
+            setState(() {
+              _isEdited = true;
+            });
+            Navigator.pop(context);
+            _loadWallet();
+          },
+        );
+      },
+    );
+  }
+
   void _showWalletMenuSheet() {
     showModalBottomSheet(
       context: context,
@@ -476,6 +498,50 @@ class _WalletDetailPageState extends State<WalletDetailPage>
               const SizedBox(height: 20),
               GestureDetector(
                 onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.pop(context);
+                  _showEditWalletBottomSheet();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.03),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF4FA0F9).withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.edit_note_rounded,
+                          color: Color(0xFF4FA0F9),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Text(
+                        'Edit Wallet Details',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
                   Navigator.pop(context);
                   _showAdjustBalanceBottomSheet();
                 },
@@ -518,6 +584,7 @@ class _WalletDetailPageState extends State<WalletDetailPage>
               const SizedBox(height: 12),
               GestureDetector(
                 onTap: () {
+                  HapticFeedback.lightImpact();
                   Navigator.pop(context);
                   _showDeleteConfirmationDialog();
                 },
@@ -1113,7 +1180,7 @@ class _WalletDetailPageState extends State<WalletDetailPage>
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
+                        onTap: () => Navigator.of(context).pop(_isEdited),
                         child: Container(
                           width: 38,
                           height: 38,

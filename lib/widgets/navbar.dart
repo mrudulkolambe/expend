@@ -41,7 +41,7 @@ class _NavbarState extends State<Navbar> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 IconButton(
-                  onPressed: () => context.go("/"),
+                  onPressed: () => context.go("/dashboard"),
                   icon: SvgPicture.asset(
                     "assets/icons/home.svg",
                     width: 22,

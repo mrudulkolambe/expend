@@ -8,6 +8,7 @@ import 'package:expend/screens/settings.screen.dart';
 import 'package:expend/screens/categories.screen.dart';
 import 'package:expend/screens/wallet_detail.screen.dart';
 import 'package:expend/screens/add_transaction.screen.dart';
+import 'package:expend/screens/analytics.screen.dart';
 import 'package:expend/model/wallet.model.dart';
 import 'package:expend/model/transaction.model.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +44,12 @@ final GoRouter router = GoRouter(
       path: '/dashboard',
       builder: (context, state) {
         return const DashboardScreen();
+      },
+    ),
+    GoRoute(
+      path: '/analytics',
+      builder: (context, state) {
+        return const AnalyticsScreen();
       },
     ),
     GoRoute(

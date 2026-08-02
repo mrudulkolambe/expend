@@ -14,11 +14,13 @@ import 'package:flutter/services.dart';
 class AddWalletSheet extends StatefulWidget {
   final VoidCallback onAdded;
   final ScrollController? scrollController;
+  final Wallet? wallet;
 
   const AddWalletSheet({
     super.key,
     required this.onAdded,
     this.scrollController,
+    this.wallet,
   });
 
   @override
@@ -40,6 +42,7 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
   String _selectedType = 'Debit';
   int _selectedColorIndex = 0;
   int _selectedIconIndex = 0;
+  DateTime _selectedBillingDate = DateTime.now();
 
   final List<List<Color>> _gradientPresets = [
     [const Color(0xFF0F172A), const Color(0xFF1E293B)],
@@ -53,7 +56,40 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
   @override
   void initState() {
     super.initState();
-    _balanceAmount = double.tryParse(_balanceController.text) ?? 1000.00;
+    if (widget.wallet != null) {
+      final w = widget.wallet!;
+      _nameController.text = w.name;
+      _selectedType = w.type == WalletType.creditCard
+          ? 'Credit'
+          : w.type == WalletType.debitCard
+          ? 'Debit'
+          : w.type == WalletType.bankAccount
+          ? 'Bank'
+          : 'Cash';
+      _balanceAmount = w.openingBalance;
+      _balanceController.text = w.openingBalance.toStringAsFixed(2);
+      if (w.creditLimit != null) {
+        _limitController.text = w.creditLimit!.toStringAsFixed(2);
+      }
+      if (w.outstandingBalance != null) {
+        _outstandingController.text = w.outstandingBalance!.toStringAsFixed(2);
+      }
+      if (w.billingDate != null) {
+        final now = DateTime.now();
+        int day = w.billingDate!;
+        int maxDays = DateUtils.getDaysInMonth(now.year, now.month);
+        if (day > maxDays) day = maxDays;
+        _selectedBillingDate = DateTime(now.year, now.month, day);
+        _billingCycleController.text = _formatDate(_selectedBillingDate);
+      }
+      final iconEnum = FinanceIcon.values.firstWhere(
+        (e) => e.name == w.icon,
+        orElse: () => FinanceIcon.wallet,
+      );
+      _selectedIconIndex = FinanceIcon.values.indexOf(iconEnum);
+    } else {
+      _balanceAmount = double.tryParse(_balanceController.text) ?? 1000.00;
+    }
     _nameController.addListener(_updateState);
     _balanceController.addListener(_updateState);
     _limitController.addListener(_updateState);
@@ -180,9 +216,10 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
     AppDateTimePickerSheet.show(
       context: context,
       mode: AppDateTimePickerMode.date,
-      initialDateTime: DateTime.now(),
+      initialDateTime: _selectedBillingDate,
       onDateTimeSelected: (DateTime selected) {
         setState(() {
+          _selectedBillingDate = selected;
           _billingCycleController.text = _formatDate(selected);
         });
       },
@@ -300,21 +337,41 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
           double.tryParse(_outstandingController.text.replaceAll(',', '')) ??
           0.0;
 
-      final calculatedOpeningBalance = isCredit
-          ? (rawLimit - rawOutstanding)
-          : rawBalance;
+      if (widget.wallet != null) {
+        // Edit mode
+        // For balance, we should not allow adjustment here.
+        final double openingBalance = isCredit
+            ? (rawLimit - (widget.wallet!.outstandingBalance ?? 0.0))
+            : widget.wallet!.openingBalance;
 
-      final wallet = Wallet(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: name,
-        type: _walletTypeFrom(_selectedType),
-        openingBalance: calculatedOpeningBalance,
-        icon: FinanceIcon.values[_selectedIconIndex].name,
-        creditLimit: isCredit ? rawLimit : null,
-        outstandingBalance: isCredit ? rawOutstanding : null,
-      );
+        final updatedWallet = widget.wallet!.copyWith(
+          name: name,
+          icon: FinanceIcon.values[_selectedIconIndex].name,
+          openingBalance: openingBalance,
+          creditLimit: isCredit ? rawLimit : null,
+          billingDate: isCredit ? _selectedBillingDate.day : null,
+        );
 
-      await WalletService.instance.createWallet(wallet);
+        await WalletService.instance.updateWallet(updatedWallet);
+      } else {
+        // Create mode
+        final calculatedOpeningBalance = isCredit
+            ? (rawLimit - rawOutstanding)
+            : rawBalance;
+
+        final wallet = Wallet(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          name: name,
+          type: _walletTypeFrom(_selectedType),
+          openingBalance: calculatedOpeningBalance,
+          icon: FinanceIcon.values[_selectedIconIndex].name,
+          creditLimit: isCredit ? rawLimit : null,
+          outstandingBalance: isCredit ? rawOutstanding : null,
+          billingDate: isCredit ? _selectedBillingDate.day : null,
+        );
+
+        await WalletService.instance.createWallet(wallet);
+      }
       widget.onAdded();
     }
   }
@@ -327,7 +384,7 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
   Widget build(BuildContext context) {
     final colors = _colorsForPreview();
     final title = _nameController.text.isEmpty
-        ? 'New Card'
+        ? 'New Wallet'
         : _nameController.text;
     final isCredit = _selectedType == 'Credit';
     final balance = isCredit
@@ -366,9 +423,9 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Create New Card',
+              widget.wallet != null ? 'Edit Wallet' : 'Create New Wallet',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.9),
+                color: Colors.white.withValues(alpha: 0.95),
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.5,
@@ -524,16 +581,18 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppTabSelector(
-                        selectedTab: _selectedType,
-                        tabs: const ['Debit', 'Credit', 'Cash'],
-                        onTabSelected: (val) {
-                          setState(() {
-                            _selectedType = val;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 16),
+                      if (widget.wallet == null) ...[
+                        AppTabSelector(
+                          selectedTab: _selectedType,
+                          tabs: const ['Debit', 'Credit', 'Cash'],
+                          onTabSelected: (val) {
+                            setState(() {
+                              _selectedType = val;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -572,76 +631,96 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      AnimatedCrossFade(
-                        firstChild: AppTextField(
-                          controller: _balanceController,
-                          label: 'Initial Balance (₹)',
-                          hint: '0.00',
-                          readOnly: true,
-                          onTap: _showCalculatorSheet,
-                          validator: (val) {
-                            if (_selectedType == 'Credit') return null;
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Balance is required';
-                            }
-                            final parsed = double.tryParse(
-                              val.replaceAll(',', ''),
-                            );
-                            if (parsed == null) return 'Enter a valid number';
-                            return null;
-                          },
-                        ),
-                        secondChild: const SizedBox.shrink(),
-                        crossFadeState: _selectedType == 'Credit'
-                            ? CrossFadeState.showSecond
-                            : CrossFadeState.showFirst,
-                        duration: const Duration(milliseconds: 260),
-                      ),
-                      AnimatedCrossFade(
-                        firstChild: const SizedBox.shrink(),
-                        secondChild: Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Column(
-                            children: [
-                              AppTextField(
-                                controller: _billingCycleController,
-                                label: 'Next Billing Date',
-                                hint: 'Select Date',
-                                readOnly: true,
-                                onTap: () => _selectBillingCycleDate(context),
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: AppTextField(
-                                      controller: _outstandingController,
-                                      label: 'Outstanding (₹)',
-                                      hint: '0.00',
-                                      readOnly: true,
-                                      onTap: _showOutstandingCalculatorSheet,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: AppTextField(
-                                      controller: _limitController,
-                                      label: 'Credit Limit (₹)',
-                                      hint: '5000.00',
-                                      readOnly: true,
-                                      onTap: _showLimitCalculatorSheet,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                      if (widget.wallet != null) ...[
+                        if (_selectedType == 'Credit') ...[
+                          AppTextField(
+                            controller: _billingCycleController,
+                            label: 'Next Billing Date',
+                            hint: 'Select Date',
+                            readOnly: true,
+                            onTap: () => _selectBillingCycleDate(context),
                           ),
+                          const SizedBox(height: 12),
+                          AppTextField(
+                            controller: _limitController,
+                            label: 'Credit Limit (₹)',
+                            hint: '5000.00',
+                            readOnly: true,
+                            onTap: _showLimitCalculatorSheet,
+                          ),
+                        ],
+                      ] else ...[
+                        AnimatedCrossFade(
+                          firstChild: AppTextField(
+                            controller: _balanceController,
+                            label: 'Initial Balance (₹)',
+                            hint: '0.00',
+                            readOnly: true,
+                            onTap: _showCalculatorSheet,
+                            validator: (val) {
+                              if (_selectedType == 'Credit') return null;
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Balance is required';
+                              }
+                              final parsed = double.tryParse(
+                                val.replaceAll(',', ''),
+                              );
+                              if (parsed == null) return 'Enter a valid number';
+                              return null;
+                            },
+                          ),
+                          secondChild: const SizedBox.shrink(),
+                          crossFadeState: _selectedType == 'Credit'
+                              ? CrossFadeState.showSecond
+                              : CrossFadeState.showFirst,
+                          duration: const Duration(milliseconds: 260),
                         ),
-                        crossFadeState: _selectedType == 'Credit'
-                            ? CrossFadeState.showSecond
-                            : CrossFadeState.showFirst,
-                        duration: const Duration(milliseconds: 260),
-                      ),
+                        AnimatedCrossFade(
+                          firstChild: const SizedBox.shrink(),
+                          secondChild: Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Column(
+                              children: [
+                                AppTextField(
+                                  controller: _billingCycleController,
+                                  label: 'Next Billing Date',
+                                  hint: 'Select Date',
+                                  readOnly: true,
+                                  onTap: () => _selectBillingCycleDate(context),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppTextField(
+                                        controller: _outstandingController,
+                                        label: 'Outstanding (₹)',
+                                        hint: '0.00',
+                                        readOnly: true,
+                                        onTap: _showOutstandingCalculatorSheet,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: AppTextField(
+                                        controller: _limitController,
+                                        label: 'Credit Limit (₹)',
+                                        hint: '5000.00',
+                                        readOnly: true,
+                                        onTap: _showLimitCalculatorSheet,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          crossFadeState: _selectedType == 'Credit'
+                              ? CrossFadeState.showSecond
+                              : CrossFadeState.showFirst,
+                          duration: const Duration(milliseconds: 260),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       Text(
                         'Card Theme',
@@ -695,7 +774,12 @@ class _AddWalletSheetState extends State<AddWalletSheet> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      AppButton(onPressed: _submit, text: 'Add Card'),
+                      AppButton(
+                        onPressed: _submit,
+                        text: widget.wallet != null
+                            ? 'Save Changes'
+                            : 'Add Card',
+                      ),
                       const SizedBox(height: 10),
                     ],
                   ),
