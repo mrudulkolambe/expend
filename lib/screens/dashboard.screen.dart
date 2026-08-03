@@ -140,7 +140,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Add Wallet',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.8),
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.5,
               ),
@@ -489,7 +489,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             const SizedBox(height: AppSize.SECTION_GAP),
-            const SectionTitle(title: "Transactions"),
+            const SectionTitle(
+              title: "Transactions",
+              routePath: "/transactions",
+            ),
             const SizedBox(height: 12),
             if (_transactions.isEmpty)
               _buildNoTransactionsUI()

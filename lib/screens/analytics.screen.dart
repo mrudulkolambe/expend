@@ -393,7 +393,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   _formatDateRangeLabel(_dateRange),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

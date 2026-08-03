@@ -168,7 +168,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.5),
-                                fontSize: 13,
+                                fontSize: 14,
                                 height: 1.5,
                                 letterSpacing: -0.2,
                               ),

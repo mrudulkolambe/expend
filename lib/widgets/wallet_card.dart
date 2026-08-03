@@ -74,7 +74,7 @@ class WalletCard extends StatelessWidget {
                         name,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.9),
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.5,
                         ),

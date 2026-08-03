@@ -21,6 +21,49 @@ class TransactionService {
         .toList();
   }
 
+  Future<List<Transaction>> getTransactionsPaginated({
+    required int page,
+    required int limit,
+    String? searchQuery,
+    String? typeFilter,
+    List<String>? selectedWalletIds,
+    List<String>? selectedCategoryIds,
+    double? minAmount,
+    double? maxAmount,
+  }) async {
+    List<Transaction> list = await getTransactions();
+    
+    if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+      final query = searchQuery.trim().toLowerCase();
+      list = list.where((t) => (t.description ?? '').toLowerCase().contains(query)).toList();
+    }
+    
+    if (typeFilter != null && typeFilter != 'all') {
+      list = list.where((t) => t.type.name.toLowerCase() == typeFilter.toLowerCase()).toList();
+    }
+
+    if (selectedWalletIds != null && selectedWalletIds.isNotEmpty) {
+      list = list.where((t) => selectedWalletIds.contains(t.walletId) || (t.toWalletId != null && selectedWalletIds.contains(t.toWalletId!))).toList();
+    }
+
+    if (selectedCategoryIds != null && selectedCategoryIds.isNotEmpty) {
+      list = list.where((t) => selectedCategoryIds.contains(t.categoryId ?? '')).toList();
+    }
+
+    if (minAmount != null) {
+      list = list.where((t) => t.amount >= minAmount).toList();
+    }
+
+    if (maxAmount != null) {
+      list = list.where((t) => t.amount <= maxAmount).toList();
+    }
+
+    list.sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final int offset = page * limit;
+    if (offset >= list.length) return [];
+    return list.skip(offset).take(limit).toList();
+  }
+
   Future<bool> addTransaction({
     required String walletId,
     required String title,

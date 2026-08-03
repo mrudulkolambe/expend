@@ -350,7 +350,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
                         wallet?.name ?? '',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.35),
-                          fontSize: 13,
+                          fontSize: 12,
                           fontWeight: FontWeight.w500,
                           letterSpacing: -0.3,
                         ),
@@ -428,7 +428,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
                               'View details',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.7),
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w500,
                                 letterSpacing: -0.2,
                               ),

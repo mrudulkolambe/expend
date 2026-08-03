@@ -765,7 +765,7 @@ class _WalletDetailPageState extends State<WalletDetailPage>
                         'Add as ledger transaction',
                         style: TextStyle(
                           color: Colors.white70,
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
                       ),

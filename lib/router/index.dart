@@ -9,6 +9,7 @@ import 'package:expend/screens/categories.screen.dart';
 import 'package:expend/screens/wallet_detail.screen.dart';
 import 'package:expend/screens/add_transaction.screen.dart';
 import 'package:expend/screens/analytics.screen.dart';
+import 'package:expend/screens/transactions.screen.dart';
 import 'package:expend/model/wallet.model.dart';
 import 'package:expend/model/transaction.model.dart';
 import 'package:go_router/go_router.dart';
@@ -90,6 +91,12 @@ final GoRouter router = GoRouter(
           upiUri: extra?['upiUri'] as String?,
           transactionToEdit: extra?['transactionToEdit'] as Transaction?,
         );
+      },
+    ),
+    GoRoute(
+      path: '/transactions',
+      builder: (context, state) {
+        return const TransactionsScreen();
       },
     ),
   ],

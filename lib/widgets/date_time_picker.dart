@@ -337,7 +337,7 @@ class _AppDateTimePickerSheetState extends State<AppDateTimePickerSheet> {
                       '$year',
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

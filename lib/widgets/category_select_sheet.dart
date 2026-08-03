@@ -75,9 +75,7 @@ class _CategorySelectSheetState extends State<CategorySelectSheet> {
   @override
   Widget build(BuildContext context) {
     final filteredCategories = widget.categories
-        .where(
-          (c) => c.type.toLowerCase() == _sheetSelectedType.toLowerCase(),
-        )
+        .where((c) => c.type.toLowerCase() == _sheetSelectedType.toLowerCase())
         .toList();
 
     return Container(
@@ -162,9 +160,7 @@ class _CategorySelectSheetState extends State<CategorySelectSheet> {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(
-                                alpha: 0.06,
-                              ),
+                              color: Colors.white.withValues(alpha: 0.06),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
@@ -189,10 +185,12 @@ class _CategorySelectSheetState extends State<CategorySelectSheet> {
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: filteredCategories.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 8),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final cat = filteredCategories[index];
-                      final isSelected = widget.selectedCategory != null &&
+                      final isSelected =
+                          widget.selectedCategory != null &&
                           cat.id == widget.selectedCategory!.id &&
                           widget.selectedType == _sheetSelectedType;
                       return GestureDetector(
@@ -212,14 +210,10 @@ class _CategorySelectSheetState extends State<CategorySelectSheet> {
                             borderRadius: BorderRadius.circular(14),
                             border: isSelected
                                 ? Border.all(
-                                    color: Colors.white.withValues(
-                                      alpha: 0.2,
-                                    ),
+                                    color: Colors.white.withValues(alpha: 0.2),
                                   )
                                 : Border.all(
-                                    color: Colors.white.withValues(
-                                      alpha: 0.03,
-                                    ),
+                                    color: Colors.white.withValues(alpha: 0.03),
                                   ),
                           ),
                           child: Row(
@@ -229,7 +223,9 @@ class _CategorySelectSheetState extends State<CategorySelectSheet> {
                                 height: 36,
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? AppColor.MINT_GREEN.withValues(alpha: 0.2)
+                                      ? AppColor.MINT_GREEN.withValues(
+                                          alpha: 0.2,
+                                        )
                                       : Colors.white.withValues(alpha: 0.06),
                                   shape: BoxShape.circle,
                                 ),
@@ -244,7 +240,11 @@ class _CategorySelectSheetState extends State<CategorySelectSheet> {
                                     Text(
                                       cat.title,
                                       style: TextStyle(
-                                        color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.9),
+                                        color: isSelected
+                                            ? Colors.white
+                                            : Colors.white.withValues(
+                                                alpha: 0.9,
+                                              ),
                                         fontSize: 14,
                                         fontWeight: isSelected
                                             ? FontWeight.w600

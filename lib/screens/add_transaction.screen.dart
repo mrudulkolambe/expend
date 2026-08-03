@@ -749,7 +749,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         'No UPI Apps Found',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.8),
-                          fontSize: 13,
+                          fontSize: 14,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -935,7 +935,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                     'Simulated payment using scanned QR code. Yet to confirm.',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.45),
-                      fontSize: 13,
+                      fontSize: 12,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -964,7 +964,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                                   : title.trim(),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

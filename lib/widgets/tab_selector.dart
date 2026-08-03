@@ -42,7 +42,7 @@ class AppTabSelector extends StatelessWidget {
                     color: isSelected
                         ? Colors.white
                         : Colors.white.withValues(alpha: 0.4),
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
